@@ -1,0 +1,224 @@
+<title>راس براس</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Lalezar&display=swap">
+<style>
+/* Floodlit night stadium behind glossy arcade UI: blue glass panels, orange action buttons, green play button, gold coins */
+:root{
+  --night:#081233; --panel:#16285e; --panel-2:#0f1c48; --panel-edge:#3b5bb5; --glass:rgba(10,20,56,.86);
+  --orange:#ffb22e; --orange-2:#f07a12; --brown:#5a2a07; --green:#7ee03a; --green-2:#2f9e1a; --green-edge:#17520a;
+  --gold:#ffd23f; --gold-2:#d99a00; --chalk:#ffffff; --mute:#b6c4ec; --red:#ff4d5a;
+  --display:'Lalezar','Cairo',system-ui,sans-serif; --body:'Cairo',system-ui,sans-serif;
+  color-scheme:dark;
+}
+html{height:100%;box-sizing:border-box;background:var(--night)}
+*,*::before,*::after{box-sizing:inherit}
+body{height:100%;margin:0;background:var(--night);color:var(--chalk);font-family:var(--body);overflow:hidden;touch-action:none;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#app{position:relative;width:100%;height:100%;overflow:hidden}
+#cv{position:absolute;inset:0;display:block}
+button{font-family:inherit;color:inherit}
+.screen{position:absolute;inset:0;z-index:5;direction:rtl;display:flex;flex-direction:column;
+  padding-block:max(8px,env(safe-area-inset-top,0px)) max(8px,env(safe-area-inset-bottom,0px));
+  padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
+.dim{background:linear-gradient(90deg,rgba(6,12,36,.25),rgba(6,12,36,.75))}
+.dim2{background:rgba(5,10,30,.82)}
+/* top bar */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px}
+.coins{display:flex;align-items:center;gap:8px;background:linear-gradient(#10204f,#0a1538);border:2px solid var(--panel-edge);border-radius:999px;padding:3px 14px 3px 6px;
+  font:400 clamp(18px,4.4vh,26px) var(--display);direction:ltr;box-shadow:0 3px 0 #050b22}
+.coin{width:1.3em;height:1.3em;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6c0,var(--gold) 45%,var(--gold-2));border:2px solid #8a5a00;
+  display:inline-grid;place-items:center;font:900 .7em var(--body);color:#8a5a00;flex:none}
+.coin::after{content:"";width:52%;height:52%;border-radius:50%;border:2px solid rgba(138,90,0,.55);box-sizing:border-box}
+.icon-btn{width:46px;height:46px;border-radius:14px;border:2px solid var(--panel-edge);background:linear-gradient(#1d3474,#10204f);display:grid;place-items:center;cursor:pointer;box-shadow:0 3px 0 #050b22;font:800 18px var(--body)}
+.icon-btn svg{width:24px;height:24px}
+/* buttons */
+.btn{font-family:var(--display);font-weight:400;border:3px solid var(--brown);border-radius:18px;cursor:pointer;color:#fff;
+  font-size:clamp(18px,4.6vh,28px);line-height:1.2;padding:6px 18px 9px;text-shadow:0 2px 0 rgba(90,42,7,.85);
+  background:linear-gradient(#ffd36a 0%,var(--orange) 45%,var(--orange-2) 100%);
+  box-shadow:inset 0 3px 0 rgba(255,255,255,.6),inset 0 -5px 0 rgba(150,60,0,.35),0 5px 0 var(--brown),0 9px 16px rgba(0,0,0,.35);transition:transform .07s}
+.btn:active{transform:translateY(4px);box-shadow:inset 0 3px 0 rgba(255,255,255,.5),0 1px 0 var(--brown)}
+.btn.green{border-color:var(--green-edge);background:linear-gradient(#c6ff7a 0%,var(--green) 45%,var(--green-2) 100%);text-shadow:0 2px 0 rgba(23,82,10,.9);
+  box-shadow:inset 0 3px 0 rgba(255,255,255,.6),inset 0 -5px 0 rgba(20,80,0,.35),0 5px 0 var(--green-edge),0 9px 16px rgba(0,0,0,.35)}
+.btn.green:active{box-shadow:inset 0 3px 0 rgba(255,255,255,.5),0 1px 0 var(--green-edge)}
+.btn.blue{border-color:#0a1740;background:linear-gradient(#5f8cff 0%,#2f5fe0 50%,#1c3fae 100%);text-shadow:0 2px 0 rgba(10,23,64,.9);
+  box-shadow:inset 0 3px 0 rgba(255,255,255,.45),inset 0 -5px 0 rgba(0,10,60,.35),0 5px 0 #0a1740,0 9px 16px rgba(0,0,0,.35)}
+.btn.blue:active{box-shadow:0 1px 0 #0a1740}
+.btn:disabled{filter:grayscale(.8) brightness(.8);cursor:not-allowed}
+.btn:focus-visible,.icon-btn:focus-visible,.card:focus-visible,.tab:focus-visible,.up:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.btn .fee{display:inline-flex;align-items:center;gap:6px;font-size:.62em;background:rgba(0,0,0,.22);border-radius:999px;padding:0 10px 2px;margin-inline-start:8px;vertical-align:middle;direction:ltr}
+/* home */
+#home{flex-direction:column}
+.home-main{flex:1;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:0}
+.hero{position:relative;flex:1 1 50%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0}
+.hero canvas{width:min(100%,52vh);aspect-ratio:1;max-width:100%}
+.hero .plate{font-family:var(--display);font-size:clamp(22px,5.6vh,36px);margin:-6px 0 0;text-shadow:0 3px 0 #000}
+.hero .pw{font-size:clamp(12px,2.8vh,15px);color:var(--mute);margin:0}
+.menu{flex:0 1 auto;display:flex;flex-direction:column;gap:12px;align-items:stretch;min-width:min(300px,42vw)}
+.logo{font-family:var(--display);font-size:clamp(40px,11vh,84px);line-height:1;color:var(--gold);margin:0 0 6px;text-align:center;
+  text-shadow:0 3px 0 #b8400a,0 6px 0 #3a1200,0 0 40px rgba(255,210,63,.35);transform:rotate(-3deg)}
+.btn.big{font-size:clamp(26px,7vh,44px);padding:6px 22px 10px}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.stat-line{font-size:13px;color:var(--mute);text-align:center;margin:0}
+/* character screen */
+#chars{gap:6px}
+.ch-main{flex:1;display:flex;gap:12px;min-height:0}
+.ch-preview{flex:0 0 38%;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;
+  background:radial-gradient(ellipse at 50% 45%,rgba(120,170,255,.35),rgba(10,20,56,0) 65%)}
+.ch-preview{gap:3px}.ch-preview canvas{height:min(26vh,100%);aspect-ratio:1;max-width:100%;flex:none}
+.ch-preview h2{font-family:var(--display);font-weight:400;font-size:clamp(22px,5.6vh,36px);margin:-8px 0 0;text-shadow:0 3px 0 #000}
+.ch-preview p{margin:0;color:var(--mute);font-size:clamp(11px,2.6vh,14px);text-align:center;max-width:36ch}
+.ch-preview p b{color:var(--pc,#fff)}
+.statbox{flex:1;min-width:0;min-height:0;overflow:auto;background:linear-gradient(var(--panel),var(--panel-2));border:2px solid var(--panel-edge);border-radius:16px;padding:6px 12px;display:flex;flex-direction:column;gap:clamp(2px,1vh,8px);justify-content:space-evenly}
+.statbox h3{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(17px,4vh,24px);display:flex;justify-content:space-between}
+.srow{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:8px}
+.srow .lbl{font-weight:800;font-size:clamp(12px,2.8vh,15px);min-width:4.5em}
+.bar{height:12px;border-radius:7px;background:#08122e;border:1px solid #2a3d7a;overflow:hidden;display:flex;direction:ltr}
+.bar i{display:block;height:100%;background:linear-gradient(#a8ff5a,#3fb31a)}.bar i.up2{background:linear-gradient(#ffe27a,#f0a000)}
+.srow .val{font:400 clamp(15px,3.4vh,20px) var(--display);min-width:1.6em;text-align:center}
+.up{min-height:28px;border:2px solid var(--green-edge);border-radius:10px;background:linear-gradient(#c6ff7a,var(--green-2));font:800 13px var(--body);color:#fff;padding:2px 8px;cursor:pointer;display:flex;align-items:center;gap:4px;direction:ltr;text-shadow:0 1px 0 #17520a;white-space:nowrap}
+.up:disabled{filter:grayscale(1) brightness(.7);cursor:not-allowed}
+.up .coin{width:16px;height:16px;font-size:9px;border-width:1px}
+.tabs{display:flex;gap:6px}
+.tab{flex:1;border:2px solid var(--panel-edge);border-bottom:0;border-radius:12px 12px 0 0;background:#0f1c48;padding:2px 4px;font:800 clamp(12px,2.8vh,15px) var(--body);cursor:pointer;color:var(--mute)}
+.tab.on{background:linear-gradient(#2d4fae,#1a3278);color:#fff}
+.strip{display:flex;gap:6px;overflow-x:auto;padding:6px!important;background:linear-gradient(#1a3278,#0f1c48);border:2px solid var(--panel-edge);border-radius:0 0 14px 14px;padding:8px;min-height:0;scrollbar-width:thin}
+.card{flex:0 0 auto;width:clamp(58px,12.5vh,96px);border-radius:12px;border:3px solid #2a3d7a;background:linear-gradient(#24418e,#14275e);display:flex;flex-direction:column;align-items:center;padding:3px 3px 4px;cursor:pointer;position:relative}
+.card canvas{width:100%;aspect-ratio:1;max-width:100%}
+.card .nm{font:800 clamp(11px,2.5vh,13px) var(--body);line-height:1.2;text-align:center}
+.card .tag{font:800 11px var(--body);border-radius:6px;padding:0 6px;margin-top:2px;display:flex;align-items:center;gap:3px;direction:ltr}
+.card .tag.own{background:#2f9e1a}.card .tag.eq{background:var(--gold);color:#3a2200}.card .tag.price{background:#0a1538}
+.card .tag .coin{width:13px;height:13px;font-size:8px;border-width:1px}
+.card.sel{border-color:var(--gold);box-shadow:0 0 0 2px rgba(255,210,63,.4),0 0 16px rgba(255,210,63,.45)}
+.card.locked canvas{filter:brightness(.45) grayscale(.5)}
+.ch-actions{display:flex;gap:10px;justify-content:center;align-items:center}.ch-actions .btn{font-size:clamp(15px,3.8vh,24px);padding:3px 14px 6px}
+/* vs */
+#vs{align-items:center;justify-content:center;gap:4px;background:radial-gradient(ellipse at 50% 50%,rgba(20,40,110,.6),rgba(5,10,30,.95))}
+.vs-row{direction:ltr;display:flex;align-items:center;justify-content:center;gap:clamp(8px,4vw,40px);width:100%}
+.vs-side{display:flex;flex-direction:column;align-items:center;min-width:0}
+.vs-side canvas{height:min(48vh,40vw);aspect-ratio:1;max-width:100%}
+.vs-side b{font-family:var(--display);font-weight:400;font-size:clamp(20px,5vh,32px)}
+.vs-mid{font-family:var(--display);font-size:clamp(50px,14vh,110px);color:var(--gold);text-shadow:0 4px 0 #b8400a,0 8px 0 #3a1200}
+.pot{display:flex;align-items:center;gap:8px;font:400 clamp(18px,4.4vh,28px) var(--display);background:var(--glass);border:2px solid var(--panel-edge);border-radius:999px;padding:4px 18px;direction:rtl}
+/* result + popups */
+.center{align-items:center;justify-content:center;gap:10px;text-align:center}
+.result{font-family:var(--display);font-weight:400;font-size:clamp(40px,11vh,84px);margin:0;line-height:1;color:var(--gold);text-shadow:0 4px 0 #b8400a,0 8px 0 #3a1200}
+.result.lose{color:#cfd8f5;text-shadow:0 4px 0 #3b4a7a,0 8px 0 #101a3a}
+.score-big{font-family:var(--display);font-size:clamp(34px,9vh,64px);margin:0;line-height:1;direction:ltr;unicode-bidi:bidi-override}
+.reward{display:flex;align-items:center;gap:10px;font:400 clamp(24px,6vh,40px) var(--display);background:var(--glass);border:2px solid var(--panel-edge);border-radius:18px;padding:6px 22px}
+.panel{background:linear-gradient(var(--panel),var(--panel-2));border:3px solid var(--panel-edge);border-radius:20px;padding:16px 22px;display:flex;flex-direction:column;gap:12px;align-items:center;max-width:min(92vw,520px);box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.panel h2{font-family:var(--display);font-weight:400;font-size:clamp(26px,6vh,40px);margin:0;color:var(--gold)}
+.panel p{margin:0;color:var(--mute);font-size:15px;line-height:1.6}
+.row-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+/* touch controls */
+#touch{position:absolute;inset:0;pointer-events:none;z-index:3}
+.ob{position:absolute;width:var(--w);height:var(--h);border-radius:18px;border:3px solid var(--brown);pointer-events:auto;touch-action:none;padding:0;display:grid;place-items:center;
+  background:linear-gradient(#ffd36a 0%,var(--orange) 45%,var(--orange-2) 100%);
+  box-shadow:inset 0 3px 0 rgba(255,255,255,.65),inset 0 -5px 0 rgba(150,60,0,.35),0 5px 0 var(--brown),0 8px 14px rgba(0,0,0,.35);opacity:.96}
+.ob svg{width:62%;height:62%;filter:drop-shadow(0 2px 0 rgba(90,42,7,.85));pointer-events:none;position:relative;z-index:1}
+.ob.on{transform:translateY(4px);box-shadow:inset 0 3px 0 rgba(255,255,255,.5),0 1px 0 var(--brown)}
+.ob.pw{background:conic-gradient(from 0deg,var(--pc,#ffd23f) calc(var(--m,0)*1turn),#7a4a1a 0)}
+.ob.pw::before{content:"";position:absolute;inset:5px;border-radius:12px;background:linear-gradient(#ffd36a,var(--orange) 45%,var(--orange-2))}
+.ob.pw.dead::before{filter:grayscale(.85) brightness(.75)}
+.ob.pw.ready{animation:pulse .6s ease-in-out infinite alternate}
+@keyframes pulse{from{box-shadow:0 5px 0 var(--brown),0 0 0 0 var(--pc)}to{box-shadow:0 5px 0 var(--brown),0 0 24px 6px var(--pc)}}
+#pauseBtn{position:absolute;top:max(8px,env(safe-area-inset-top,0px));left:max(10px,env(safe-area-inset-left,0px));z-index:4}
+#rotate{position:absolute;inset:0;z-index:30;background:var(--night);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;direction:rtl;padding:24px}
+#rotate .phone{width:64px;height:104px;border:5px solid var(--gold);border-radius:14px;animation:turn 1.8s ease-in-out infinite}
+@keyframes turn{0%,25%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
+#rotate p{font-family:var(--display);font-size:26px;margin:0}
+.toast{position:absolute;top:18%;left:50%;transform:translateX(-50%);z-index:40;background:var(--glass);border:2px solid var(--panel-edge);border-radius:14px;padding:8px 18px;font:800 16px var(--body);direction:rtl;pointer-events:none}
+@media (max-height:440px){#prevDesc{display:none}.topbar{min-height:40px}.icon-btn{width:40px;height:40px}.srow .val{font-size:16px}}
+@media (prefers-reduced-motion:reduce){#rotate .phone,.ob.pw.ready{animation:none}}
+</style>
+
+<div id="app">
+  <canvas id="cv"></canvas>
+  <button id="pauseBtn" class="icon-btn" aria-label="إيقاف مؤقت" hidden><svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z" fill="#fff"/></svg></button>
+  <div id="touch" hidden></div>
+
+  <section id="home" class="screen dim">
+    <div class="topbar">
+      <button class="icon-btn" id="soundBtn" aria-label="الصوت"></button>
+      <div class="coins"><span class="coin"></span><span id="coinsHome">0</span></div>
+    </div>
+    <div class="home-main">
+      <div class="hero">
+        <canvas id="heroCv" width="600" height="600"></canvas>
+        <p class="plate" id="heroName"></p>
+        <p class="pw" id="heroPw"></p>
+      </div>
+      <div class="menu">
+        <h1 class="logo">راس براس</h1>
+        <button class="btn green big" id="btnPlay">ماتش <span class="fee"><span class="coin"></span>100</span></button>
+        <div class="row">
+          <button class="btn" id="btnChars">اللعيبة</button>
+          <button class="btn blue" id="btnTrain">تدريب</button>
+        </div>
+        <button class="btn blue" id="btnPvp">اتنين على موبايل واحد</button>
+        <p class="stat-line" id="statLine"></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="chars" class="screen dim2" hidden>
+    <div class="topbar">
+      <button class="icon-btn" id="btnCharsBack" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="coins"><span class="coin"></span><span id="coinsChars">0</span></div>
+    </div>
+    <div class="ch-main">
+      <div class="ch-preview">
+        <canvas id="prevCv" width="600" height="600"></canvas>
+        <h2 id="prevName"></h2>
+        <p id="prevDesc"></p>
+        <div class="ch-actions" id="chActions"></div>
+      </div>
+      <div class="statbox" id="statbox"></div>
+    </div>
+    <div>
+      <div class="tabs" role="tablist" id="tabs"></div>
+      <div class="strip" id="strip"></div>
+    </div>
+  </section>
+
+  <section id="vs" class="screen" hidden>
+    <div class="vs-row">
+      <div class="vs-side"><canvas id="vsA" width="500" height="500"></canvas><b id="vsAName"></b></div>
+      <div class="vs-mid">VS</div>
+      <div class="vs-side"><canvas id="vsB" width="500" height="500"></canvas><b id="vsBName"></b></div>
+    </div>
+    <div class="pot" id="pot"></div>
+  </section>
+
+  <section id="pause" class="screen dim2 center" hidden>
+    <div class="panel">
+      <h2>استراحة</h2>
+      <button class="btn green" id="btnResume">كمّل</button>
+      <button class="btn blue" id="btnQuit">اخرج من الماتش</button>
+      <p id="quitNote"></p>
+    </div>
+  </section>
+
+  <section id="result" class="screen dim2 center" hidden>
+    <h2 class="result" id="resTitle"></h2>
+    <p class="score-big" id="resScore"></p>
+    <div class="reward" id="resReward"></div>
+    <div class="row-btns">
+      <button class="btn green" id="btnAgain">ماتش تاني <span class="fee"><span class="coin"></span>100</span></button>
+      <button class="btn blue" id="btnHome">الرئيسية</button>
+    </div>
+  </section>
+
+  <section id="popup" class="screen dim2 center" hidden>
+    <div class="panel" id="popupPanel"></div>
+  </section>
+
+  <div id="rotate" hidden>
+    <div class="phone"></div>
+    <p>لف الموبايل بالعرض</p>
+    <button class="btn blue" id="btnPortrait">كمّل بالطول</button>
+  </div>
+</div>
+<script src="js/art.js"></script>
+<script src="js/game.js"></script>
+<script src="js/ui.js"></script>
