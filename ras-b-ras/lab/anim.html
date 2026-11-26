@@ -1,0 +1,292 @@
+<title>معمل الحركة</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;800&family=Lalezar&display=swap">
+<style>
+/* Animation lab: one floodlit pitch strip, glossy orange arcade controls */
+:root{
+  --night:#0d1838; --pitch:#2f9b45; --pitch-2:#278a3b; --orange:#ffb22e; --orange-2:#f07a12; --brown:#5a2a07;
+  --chalk:#ffffff; --mute:#b9c6ea; --panel:rgba(9,16,42,.82);
+  --display:'Lalezar','Cairo',system-ui,sans-serif; --body:'Cairo',system-ui,sans-serif;
+  color-scheme:dark;
+}
+html{height:100%;box-sizing:border-box;background:var(--night)}
+body{height:100%;margin:0;background:var(--night);color:var(--chalk);font-family:var(--body);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#app{position:relative;width:100%;height:100%}
+canvas{position:absolute;inset:0;display:block}
+.bar{position:absolute;top:8px;left:0;right:0;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 12px;direction:rtl;z-index:2}
+.chip{font:800 14px var(--body);color:#fff;background:var(--panel);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:5px 12px;cursor:pointer}
+.chip.on{background:#fff;color:#14204a}
+.chip.toss{background:#1d6fe0;border-color:#5fa0ff}
+.ctrl{position:absolute;bottom:max(12px,env(safe-area-inset-bottom,0px));display:flex;gap:12px;z-index:2}
+.ctrl.l{left:max(14px,env(safe-area-inset-left,0px))}.ctrl.r{right:max(14px,env(safe-area-inset-right,0px))}
+.ob{width:clamp(62px,17vh,92px);height:clamp(54px,14vh,78px);border-radius:16px;border:3px solid var(--brown);cursor:pointer;padding:0;display:grid;place-items:center;touch-action:none;
+  background:linear-gradient(#ffd36a 0%,var(--orange) 45%,var(--orange-2) 100%);
+  box-shadow:inset 0 3px 0 rgba(255,255,255,.65),inset 0 -5px 0 rgba(150,60,0,.35),0 5px 0 var(--brown),0 8px 14px rgba(0,0,0,.35)}
+.ob svg{width:58%;height:58%;filter:drop-shadow(0 2px 0 rgba(90,42,7,.8));pointer-events:none}
+.ob.on{transform:translateY(4px);box-shadow:inset 0 3px 0 rgba(255,255,255,.5),inset 0 -3px 0 rgba(150,60,0,.35),0 1px 0 var(--brown)}
+.ob:focus-visible,.chip:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.note{position:absolute;bottom:max(16px,env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);font:700 13px var(--body);color:var(--mute);text-align:center;direction:rtl;z-index:2;max-width:40vw;line-height:1.4}
+</style>
+<div id="app">
+  <canvas id="cv"></canvas>
+  <div class="bar" id="bar">
+    <button class="chip toss" id="tossHead">ارمي على الراس</button>
+    <button class="chip toss" id="tossFoot">ارمي على الرجل</button>
+    <button class="chip on" id="auto">لعب تلقائي: شغال</button>
+  </div>
+  <div class="bar" id="faces" style="top:48px"></div>
+  <div class="ctrl l">
+    <button class="ob" data-k="l" aria-label="شمال"><svg viewBox="0 0 24 24"><path d="M16 3 6 12l10 9z" fill="#fff"/></svg></button>
+    <button class="ob" data-k="r" aria-label="يمين"><svg viewBox="0 0 24 24"><path d="M8 3l10 9-10 9z" fill="#fff"/></svg></button>
+  </div>
+  <div class="ctrl r">
+    <button class="ob" data-k="jump" aria-label="نط"><svg viewBox="0 0 24 24"><path d="M12 2 5 9h4v6h6V9h4z" fill="#fff"/><path d="M5 17h8l1.2 2.4 5 1V22H5z" fill="#fff"/></svg></button>
+    <button class="ob" data-k="act" aria-label="شوط أو راسية"><svg viewBox="0 0 24 24"><path d="M2 8h6l1.6 4.5 7 2c2 .6 2.8 1.7 2.8 3.5V20H2z" fill="#fff"/><path d="M15 3h7M17 6.5h5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+  </div>
+  <p class="note" id="note">زرار واحد للشوط: لو الكورة عند الراس بيضرب راسية، ولو عند الرجل بيشوط</p>
+</div>
+<script>
+'use strict';
+const HEAD_SVG=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><defs>
+  <radialGradient id="skin" cx="62%" cy="38%" r="70%">
+    <stop offset="0" stop-color="#ffd9b8"/><stop offset=".45" stop-color="#f0b48a"/><stop offset=".85" stop-color="#d98d62"/><stop offset="1" stop-color="#b86f48"/>
+  </radialGradient>
+  <linearGradient id="hair" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#ff6a3d"/><stop offset=".5" stop-color="#d8301f"/><stop offset="1" stop-color="#8a150d"/>
+  </linearGradient>
+  <radialGradient id="iris" cx="45%" cy="40%" r="60%"><stop offset="0" stop-color="#b87a3e"/><stop offset=".7" stop-color="#6b3a17"/><stop offset="1" stop-color="#3b1f0c"/></radialGradient>
+  <linearGradient id="sclera" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9e4e6"/><stop offset=".35" stop-color="#ffffff"/></linearGradient>
+  <linearGradient id="band" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe36b"/><stop offset="1" stop-color="#f2a900"/></linearGradient>
+  <linearGradient id="shoe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4a3a"/><stop offset="1" stop-color="#b3150c"/></linearGradient>
+  <radialGradient id="shadow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+  <clipPath id="headClip"><path id="headShape" d="M250 72 C352 70 420 140 424 236 C428 300 410 352 372 388 C336 420 290 432 246 430 C170 428 104 384 88 300 C72 216 120 76 250 72 Z"/></clipPath>
+</defs><!-- back hair mass -->
+<path d="M96 268 C70 190 98 104 178 70 C220 52 290 50 330 70 C300 72 270 84 256 96 C220 110 170 150 150 210 C140 240 132 262 124 286 Z" fill="url(#hair)" stroke="#2a1610" stroke-width="6" stroke-linejoin="round"/>
+<!-- ear -->
+<g stroke="#2a1610" stroke-width="6">
+  <ellipse cx="142" cy="268" rx="34" ry="44" fill="#eaa57b"/>
+</g>
+<path d="M150 246 C132 250 130 284 150 292" stroke="#b5683f" stroke-width="7" fill="none" stroke-linecap="round"/>
+<!-- head -->
+<use href="#headShape" fill="url(#skin)"/>
+<g clip-path="url(#headClip)">
+  <!-- jaw / back shading -->
+  <path d="M60 280 C110 380 220 440 330 420 L330 520 L40 520 Z" fill="#a85a35" opacity=".28"/>
+  <ellipse cx="150" cy="250" rx="70" ry="150" fill="#a85a35" opacity=".22"/>
+  <!-- cheek blush -->
+  <ellipse cx="300" cy="320" rx="42" ry="24" fill="#ff7a6b" opacity=".28"/>
+  <ellipse cx="402" cy="308" rx="22" ry="18" fill="#ff7a6b" opacity=".25"/>
+  <!-- rim light -->
+  <path d="M410 180 C426 236 424 300 396 352" stroke="#fff3e2" stroke-width="10" fill="none" stroke-linecap="round" opacity=".55"/>
+</g>
+<use href="#headShape" fill="none" stroke="#2a1610" stroke-width="7"/>
+<!-- re-draw ear front edge over head outline -->
+<path d="M122 240 C110 262 116 300 140 310" stroke="#2a1610" stroke-width="6" fill="none" stroke-linecap="round"/>
+<!-- top hair (quiff + spikes) -->
+<path d="M120 206 C110 140 150 86 214 66 L236 22 L254 62 L292 18 L304 64 L352 34 L346 82 C384 84 412 116 420 164 C398 136 362 124 330 128 C340 112 336 100 324 96 C300 118 262 126 226 128 C190 132 160 160 146 200 C140 214 132 226 120 206 Z"
+      fill="url(#hair)" stroke="#2a1610" stroke-width="6" stroke-linejoin="round"/>
+<g stroke="#ffb08a" stroke-width="6" fill="none" stroke-linecap="round" opacity=".75">
+  <path d="M236 40 C244 58 246 72 244 86"/><path d="M290 36 C292 56 290 70 284 84"/><path d="M342 52 C336 68 330 80 320 90"/><path d="M180 96 C200 86 220 82 240 84"/>
+</g>
+<!-- headband -->
+<path d="M118 196 C190 150 330 132 416 170 L418 204 C330 168 196 182 124 232 Z" fill="url(#band)" stroke="#2a1610" stroke-width="6" stroke-linejoin="round"/>
+<path d="M120 218 C96 214 78 222 66 240 C86 238 98 244 106 256 C108 240 114 228 124 228 Z" fill="url(#band)" stroke="#2a1610" stroke-width="5" stroke-linejoin="round"/>
+<path d="M118 222 C100 230 90 248 92 272 C104 258 116 250 128 248 Z" fill="#f2a900" stroke="#2a1610" stroke-width="5" stroke-linejoin="round"/>
+<path d="M150 194 C220 160 320 152 400 174" stroke="#fff6c0" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/>
+<!-- nose -->
+<path d="M384 268 C398 284 432 300 424 322 C418 336 398 336 386 328" fill="#eba57c" stroke="#2a1610" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M398 314 C404 320 412 320 416 316" stroke="#a85a35" stroke-width="4" fill="none" stroke-linecap="round"/>
+<!-- chin dimple -->
+<path d="M330 404 C340 410 352 408 358 402" stroke="#b5683f" stroke-width="4" fill="none" stroke-linecap="round" opacity=".8"/>
+</svg>`, SHOE_SVG=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><defs>
+  <radialGradient id="skin" cx="62%" cy="38%" r="70%">
+    <stop offset="0" stop-color="#ffd9b8"/><stop offset=".45" stop-color="#f0b48a"/><stop offset=".85" stop-color="#d98d62"/><stop offset="1" stop-color="#b86f48"/>
+  </radialGradient>
+  <linearGradient id="hair" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#ff6a3d"/><stop offset=".5" stop-color="#d8301f"/><stop offset="1" stop-color="#8a150d"/>
+  </linearGradient>
+  <radialGradient id="iris" cx="45%" cy="40%" r="60%"><stop offset="0" stop-color="#b87a3e"/><stop offset=".7" stop-color="#6b3a17"/><stop offset="1" stop-color="#3b1f0c"/></radialGradient>
+  <linearGradient id="sclera" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9e4e6"/><stop offset=".35" stop-color="#ffffff"/></linearGradient>
+  <linearGradient id="band" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe36b"/><stop offset="1" stop-color="#f2a900"/></linearGradient>
+  <linearGradient id="shoe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4a3a"/><stop offset="1" stop-color="#b3150c"/></linearGradient>
+  <radialGradient id="shadow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+  <clipPath id="headClip"><path id="headShape" d="M250 72 C352 70 420 140 424 236 C428 300 410 352 372 388 C336 420 290 432 246 430 C170 428 104 384 88 300 C72 216 120 76 250 72 Z"/></clipPath>
+</defs><!-- shoe -->
+<g stroke="#2a1610" stroke-width="6" stroke-linejoin="round">
+  <path d="M170 410 C176 388 214 380 240 392 L262 404 C300 410 352 414 382 432 C398 442 398 466 380 470 L176 472 C158 472 160 430 170 410 Z" fill="url(#shoe)"/>
+  <path d="M168 462 L384 462 C392 462 394 476 382 478 L172 480 C160 480 158 464 168 462 Z" fill="#f4f1f0"/>
+</g>
+<g fill="#2a1610"><rect x="190" y="478" width="16" height="10" rx="3"/><rect x="250" y="478" width="16" height="10" rx="3"/><rect x="320" y="478" width="16" height="10" rx="3"/></g>
+<g stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".9"><path d="M262 418 l18 -16"/><path d="M286 422 l18 -16"/><path d="M310 426 l18 -16"/></g>
+<path d="M200 396 C214 392 230 394 240 400" stroke="#ffd0c8" stroke-width="5" fill="none" stroke-linecap="round" opacity=".7"/>
+</svg>`;
+const W=1280,H=720,GROUND=600,S=.36,BR=22,TAU=Math.PI*2;
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const img=s=>{const i=new Image();i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);return i};
+const headImg=img(HEAD_SVG),shoeImg=img(SHOE_SVG);
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
+let dpr=1,vs=1,ox=0,oy=0;
+function resize(){dpr=Math.min(2,devicePixelRatio||1);const w=innerWidth,h=innerHeight;cv.width=w*dpr;cv.height=h*dpr;cv.style.width=w+'px';cv.style.height=h+'px';
+  vs=(w/h>W/H)?h/H:w/W;ox=(w-W*vs)/2;oy=(h-H*vs)/2}
+addEventListener('resize',resize);resize();
+
+/* ---------- face parts (source coords of the 512 drawing) ---------- */
+const P=d=>new Path2D(d);
+const INK='#2a1610';
+const BROW_L=P('M220 222 C244 206 276 204 300 214 L298 230 C274 222 248 226 226 238 Z'),BROW_R=P('M330 214 C352 204 374 206 392 218 L388 232 C372 224 354 224 336 230 Z');
+const MOUTH={
+  grin:{fill:P('M296 352 C324 376 362 376 388 350 C378 388 314 392 296 352 Z'),teeth:P('M304 358 C330 372 362 372 382 356 L380 364 C360 376 326 376 306 364 Z')},
+  open:{fill:P('M290 342 C322 352 364 350 394 338 C390 410 300 414 290 342 Z'),teeth:P('M298 346 C326 356 362 354 388 344 L386 356 C360 366 326 368 300 358 Z'),tongue:P('M318 392 C330 376 362 374 374 388 C362 404 330 404 318 392 Z')},
+  o:{ell:[342,364,15,19]},
+  grit:{rect:[298,344,92,28]},
+  frown:{line:P('M300 376 C322 354 362 352 386 372')},
+  wavy:{line:P('M298 366 q11 -12 22 0 t22 0 t22 0 t22 0')},
+};
+const EXPR={
+  normal:{brow:0,dy:0,eyes:'open',mouth:'grin'},
+  happy:{brow:-.08,dy:-8,eyes:'smile',mouth:'open'},
+  angry:{brow:.32,dy:6,eyes:'open',mouth:'grit',squint:.25},
+  shock:{brow:-.18,dy:-14,eyes:'wide',mouth:'o'},
+  sad:{brow:-.3,dy:-2,eyes:'half',mouth:'frown'},
+  dizzy:{brow:-.2,dy:0,eyes:'x',mouth:'wavy'},
+  effort:{brow:.25,dy:4,eyes:'shut',mouth:'grit'},
+};
+const FACE_NAMES={normal:'عادي',happy:'فرحان',angry:'متعصب',shock:'مخضوض',sad:'زعلان',dizzy:'مدوّخ'};
+function drawBrow(path,cx,cy,rot,dy){ctx.save();ctx.translate(cx,cy+dy);ctx.rotate(rot);ctx.translate(-cx,-cy);ctx.fillStyle='#7a140c';ctx.strokeStyle=INK;ctx.lineWidth=4;ctx.lineJoin='round';ctx.fill(path);ctx.stroke(path);ctx.restore()}
+function eye(cx,cy,rx,ry,look,e,blink){
+  ctx.lineWidth=5;ctx.strokeStyle=INK;ctx.lineCap='round';
+  if(e.eyes==='smile'){ctx.lineWidth=9;ctx.beginPath();ctx.ellipse(cx,cy+10,rx*.9,ry*.6,0,Math.PI*1.08,Math.PI*1.92);ctx.stroke();return}
+  if(e.eyes==='shut'||blink){ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(cx-rx*.9,cy+4);ctx.quadraticCurveTo(cx,cy+(e.eyes==='shut'?-8:10),cx+rx*.9,cy+4);ctx.stroke();return}
+  if(e.eyes==='x'){ctx.lineWidth=8;const k=rx*.6;ctx.beginPath();ctx.moveTo(cx-k,cy-k);ctx.lineTo(cx+k,cy+k);ctx.moveTo(cx+k,cy-k);ctx.lineTo(cx-k,cy+k);ctx.stroke();return}
+  const sc=e.eyes==='wide'?1.14:1;rx*=sc;ry*=sc;
+  const g=ctx.createLinearGradient(0,cy-ry,0,cy+ry);g.addColorStop(0,'#e6e0e3');g.addColorStop(.35,'#fff');ctx.fillStyle=g;
+  ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,0,TAU);ctx.fill();
+  ctx.save();ctx.clip();
+  const ir=rx*(e.eyes==='wide'?.45:.56),ix=cx+look.x*rx*.42,iy=cy+look.y*ry*.32;
+  const ig=ctx.createRadialGradient(ix-ir*.2,iy-ir*.3,1,ix,iy,ir);ig.addColorStop(0,'#c0843f');ig.addColorStop(.7,'#6b3a17');ig.addColorStop(1,'#3b1f0c');
+  ctx.fillStyle=ig;ctx.beginPath();ctx.arc(ix,iy,ir,0,TAU);ctx.fill();ctx.fillStyle='#120804';ctx.beginPath();ctx.arc(ix,iy,ir*.48,0,TAU);ctx.fill();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ix+ir*.4,iy-ir*.4,ir*.28,0,TAU);ctx.fill();
+  const lid=e.eyes==='half'?.5:(e.squint||0);
+  if(lid>0){ctx.fillStyle='#eaa57b';ctx.fillRect(cx-rx-2,cy-ry-2,rx*2+4,ry*2*lid+2)}
+  ctx.restore();
+  ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,0,TAU);ctx.stroke();
+  const ly=cy-ry+ry*2*(lid||0);ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(cx-rx*1.05,lid?ly:cy-ry*.15);ctx.quadraticCurveTo(cx,lid?ly-6:cy-ry*1.25,cx+rx*1.02,lid?ly:cy-ry*.25);ctx.stroke();
+}
+function drawFace(ch,look){
+  const e=EXPR[ch.face];
+  drawBrow(BROW_L,260,220,e.brow,e.dy);drawBrow(BROW_R,360,218,-e.brow,e.dy);
+  eye(262,268,34,36,look,e,ch.blink>0);eye(362,264,26,33,look,e,ch.blink>0);
+  const m=MOUTH[e.mouth];ctx.strokeStyle=INK;ctx.lineWidth=5;ctx.lineJoin='round';ctx.lineCap='round';
+  if(m.fill){ctx.fillStyle='#7a1a1a';ctx.fill(m.fill);if(m.tongue){ctx.save();ctx.clip(m.fill);ctx.fillStyle='#e0566a';ctx.fill(m.tongue);ctx.restore()}ctx.fillStyle='#fff';ctx.fill(m.teeth);ctx.stroke(m.fill)}
+  else if(m.ell){ctx.fillStyle='#5a1010';ctx.beginPath();ctx.ellipse(...m.ell,0,0,TAU);ctx.fill();ctx.stroke()}
+  else if(m.rect){const[x,y,w,h]=m.rect;ctx.beginPath();ctx.roundRect(x,y,w,h,10);ctx.fillStyle='#fff';ctx.fill();ctx.stroke();ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y+h/2);ctx.lineTo(x+w,y+h/2);for(let i=1;i<5;i++){ctx.moveTo(x+w*i/5,y);ctx.lineTo(x+w*i/5,y+h)}ctx.stroke()}
+  else{ctx.lineWidth=7;ctx.stroke(m.line)}
+}
+
+/* ---------- character rig ---------- */
+const ch={x:420,y:GROUND,vx:0,vy:0,onGround:true,dir:1,walk:0,squash:0,sqv:0,kickT:-1,headT:-1,face:'normal',faceT:0,lockFace:null,blink:0,blinkT:2,hitDone:false,hold:{l:false,r:false},auto:true};
+const ball={x:900,y:300,vx:-200,vy:0,rot:0};
+function setFace(f,t){if(ch.lockFace)return;ch.face=f;ch.faceT=t}
+function headCenter(){return{x:ch.x+(256-270)*S*ch.dir+(ch.headT>=0?headLunge()*ch.dir*S:0),y:ch.y+(250-480)*S}}
+function headLunge(){const t=ch.headT;if(t<0)return 0;return t<.09?lerp(0,60,t/.09):t<.28?lerp(60,0,(t-.09)/.19):0}
+function kickAngle(){const t=ch.kickT;if(t<0)return 0;if(t<.06)return lerp(0,-.7,t/.06);if(t<.16)return lerp(-.7,1.5,(t-.06)/.1);if(t<.36)return lerp(1.5,0,(t-.16)/.2);return 0}
+function act(){if(ch.kickT>=0||ch.headT>=0)return;const dx=(ball.x-ch.x)*ch.dir,hc=headCenter();
+  const atHead=ball.y<ch.y-95&&ball.y>hc.y-110&&dx>-30&&dx<170;
+  if(atHead){ch.headT=0;ch.hitDone=false;setFace('effort',.3)}else{ch.kickT=0;ch.hitDone=false;setFace('effort',.3)}}
+function jump(){if(!ch.onGround)return;ch.vy=-980;ch.onGround=false;ch.sqv=-6}
+
+const keys={};
+function update(dt){
+  // AI
+  if(ch.auto){const tx=ball.x-110*ch.dir,d=tx-ch.x;ch.hold.l=d<-18;ch.hold.r=d>18;
+    const dx=(ball.x-ch.x)*ch.dir,hc=headCenter();
+    if(dx>-10&&dx<150&&Math.abs(ball.y-(ch.y-25))<60&&ball.vx*ch.dir<120)act();
+    if(dx>0&&dx<170&&ball.y<ch.y-95&&ball.y>hc.y-130&&ball.vy>-100)act();
+    if(ch.onGround&&Math.abs(ball.x-ch.x-60)<90&&ball.y<hc.y-120&&ball.y>hc.y-380&&ball.vy>0)jump()}
+  else{ch.hold.l=keys.l;ch.hold.r=keys.r}
+  const mv=(ch.hold.r?1:0)-(ch.hold.l?1:0);ch.vx+=(mv*460-ch.vx)*Math.min(1,(ch.onGround?14:7)*dt);
+  ch.vy+=2600*dt;ch.x+=ch.vx*dt;ch.y+=ch.vy*dt;
+  if(ch.y>=GROUND){if(!ch.onGround){ch.sqv=Math.min(-4,-ch.vy/140)}ch.y=GROUND;ch.vy=0;ch.onGround=true}
+  ch.x=clamp(ch.x,80,W-80);
+  ch.walk+=dt*Math.abs(ch.vx)*.03;
+  // squash spring
+  const target=ch.onGround?0:clamp(-ch.vy/2400,-.12,.12);ch.sqv+=((target-ch.squash)*260-ch.sqv*16)*dt;ch.squash+=ch.sqv*dt;
+  // actions
+  if(ch.kickT>=0){ch.kickT+=dt;if(!ch.hitDone&&ch.kickT>.07&&ch.kickT<.2){const fx=ch.x+ch.dir*(40+ch.kickT*300),fy=ch.y-30;if(Math.hypot(ball.x-fx,ball.y-fy)<BR+52){ch.hitDone=true;ball.vx=ch.dir*1050;ball.vy=-560;boom(ball.x,ball.y,'#fff');setFace('happy',.8)}}if(ch.kickT>.4)ch.kickT=-1}
+  if(ch.headT>=0){ch.headT+=dt;if(!ch.hitDone&&ch.headT<.22){const hc=headCenter();if(Math.hypot(ball.x-hc.x,ball.y-hc.y)<61+BR+14){ch.hitDone=true;ball.vx=ch.dir*820;ball.vy=-520;boom(ball.x,ball.y,'#ffe36b');setFace('happy',.8)}}if(ch.headT>.32)ch.headT=-1}
+  // passive head bump
+  const hc=headCenter(),dd=Math.hypot(ball.x-hc.x,ball.y-hc.y);if(dd<61+BR){const nx=(ball.x-hc.x)/dd,ny=(ball.y-hc.y)/dd;ball.x=hc.x+nx*(61+BR);ball.y=hc.y+ny*(61+BR);const vn=ball.vx*nx+ball.vy*ny;if(vn<0){ball.vx-=1.6*vn*nx;ball.vy-=1.6*vn*ny}}
+  // ball
+  ball.vy+=1600*dt;ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;ball.rot+=ball.vx*dt/BR;
+  if(ball.y>GROUND-BR){ball.y=GROUND-BR;ball.vy=-ball.vy*.62;if(ball.vy>-60)ball.vy=0;ball.vx*=1-2.5*dt}
+  if(ball.x<BR){ball.x=BR;ball.vx=Math.abs(ball.vx)*.7}if(ball.x>W-BR){ball.x=W-BR;ball.vx=-Math.abs(ball.vx)*.7}
+  if(ch.auto&&Math.abs(ball.vx)<20&&ball.y>=GROUND-BR-1&&Math.random()<dt*.6)toss(Math.random()<.5);
+  // face timers
+  ch.faceT-=dt;if(ch.faceT<=0&&!ch.lockFace)ch.face='normal';
+  ch.blinkT-=dt;if(ch.blinkT<=0){ch.blink=.11;ch.blinkT=2+Math.random()*3}ch.blink-=dt;
+  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=900*dt;if(p.t<=0)parts.splice(i,1)}
+}
+function toss(head){ch.dir=1;const fromX=W-60;ball.x=fromX;ball.y=head?260:GROUND-BR-2;
+  const tx=ch.x+90,T=head?.95:1.1;ball.vx=(tx-fromX)/T;ball.vy=head?((ch.y-150)-260-.5*1600*T*T)/T:0;if(!head)ball.vx*=1.4}
+const parts=[];function boom(x,y,c){for(let i=0;i<14;i++){const a=Math.random()*TAU,s=150+Math.random()*300;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-150,t:.45,c})}}
+
+/* ---------- draw ---------- */
+function drawScene(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);const w=innerWidth,h=innerHeight;
+  let g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#0b1430');g.addColorStop(.62,'#1c2c5e');g.addColorStop(.62,'#2f9b45');g.addColorStop(1,'#237a35');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+  ctx.setTransform(dpr*vs,0,0,dpr*vs,dpr*ox,dpr*oy);
+  // light beams
+  for(const lx of [160,640,1120]){const lg=ctx.createLinearGradient(lx,0,lx,600);lg.addColorStop(0,'rgba(255,248,220,.22)');lg.addColorStop(1,'rgba(255,248,220,0)');ctx.fillStyle=lg;ctx.beginPath();ctx.moveTo(lx-20,0);ctx.lineTo(lx+20,0);ctx.lineTo(lx+170,600);ctx.lineTo(lx-170,600);ctx.fill()}
+  // stripes on pitch
+  ctx.fillStyle='rgba(255,255,255,.05)';for(let i=-2;i<12;i+=2){ctx.beginPath();ctx.moveTo(i*120,GROUND-40);ctx.lineTo(i*120+120,GROUND-40);ctx.lineTo(i*150+150,H+200);ctx.lineTo(i*150,H+200);ctx.fill()}
+  ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-400,GROUND+40);ctx.lineTo(W+400,GROUND+40);ctx.stroke();
+}
+function drawChar(){
+  const sq=ch.squash,sx=1-sq*.9,sy=1+sq;
+  // shadow
+  const k=clamp(1-(GROUND-ch.y)/450,.35,1);ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(ch.x,GROUND+4,62*k,12*k,0,0,TAU);ctx.fill();
+  ctx.save();ctx.translate(ch.x,ch.y);ctx.scale(ch.dir*S,S);ctx.translate(-270,-480);
+  // walk cycle
+  const moving=ch.onGround&&Math.abs(ch.vx)>40,ph=ch.walk;
+  const bob=moving?-Math.abs(Math.sin(ph))*22:Math.sin(performance.now()/420)*3;
+  const shoeX=moving?Math.sin(ph)*34:(ch.onGround?0:16),shoeY=moving?-Math.max(0,Math.cos(ph))*16:(ch.onGround?0:-10);
+  // shoe
+  ctx.save();ctx.translate(shoeX,shoeY);ctx.translate(262,402);ctx.rotate(kickAngle()+(moving?Math.sin(ph)*.12:(ch.onGround?0:-.25)));ctx.translate(-262,-402);
+  if(ch.kickT>=0)ctx.translate(kickAngle()*40,0);
+  ctx.drawImage(shoeImg,0,0,512,512);ctx.restore();
+  // head
+  ctx.save();ctx.translate(256,430+bob);
+  const lean=(moving?.07*Math.sign(ch.vx)*ch.dir:0)+(ch.headT>=0?headLunge()/60*.42:0)+(ch.kickT>=0?-.08:0);
+  ctx.rotate(lean);ctx.scale(sx,sy);ctx.translate(headLunge(),0);ctx.translate(-256,-430);
+  ctx.drawImage(headImg,0,0,512,512);
+  const hc={x:ch.x,y:ch.y-85},lx=(ball.x-hc.x)*ch.dir,ly=ball.y-hc.y,l=Math.hypot(lx,ly)||1;
+  drawFace(ch,{x:lx/l,y:ly/l});
+  ctx.restore();ctx.restore();
+}
+function drawBall(){ctx.save();ctx.translate(ball.x,ball.y);ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(0,GROUND-ball.y+4,20,5,0,0,TAU);ctx.fill();
+  ctx.rotate(ball.rot);ctx.beginPath();ctx.arc(0,0,BR,0,TAU);ctx.fillStyle='#fafafa';ctx.fill();ctx.save();ctx.clip();ctx.fillStyle='#1d1b22';
+  const pent=(x,y,r,a)=>{ctx.beginPath();for(let i=0;i<5;i++){const t=a+i*TAU/5;ctx.lineTo(x+Math.cos(t)*r,y+Math.sin(t)*r)}ctx.fill()};pent(0,0,8,0);for(let i=0;i<5;i++){const a=i*TAU/5;pent(Math.cos(a)*21,Math.sin(a)*21,7.5,a)}
+  ctx.restore();ctx.rotate(-ball.rot);const g=ctx.createRadialGradient(-7,-8,2,0,0,BR);g.addColorStop(0,'rgba(255,255,255,.6)');g.addColorStop(.5,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(0,0,0,.3)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,BR,0,TAU);ctx.fill();
+  ctx.lineWidth=2.5;ctx.strokeStyle='#2a1610';ctx.stroke();ctx.restore()}
+let last=performance.now();
+function frame(now){const dt=Math.min(.033,(now-last)/1000);last=now;for(let i=0;i<2;i++)update(dt/2);
+  drawScene();drawChar();drawBall();for(const p of parts){ctx.globalAlpha=Math.max(0,p.t/.45);ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,5,0,TAU);ctx.fill()}ctx.globalAlpha=1;
+  requestAnimationFrame(frame)}
+Promise.all([headImg.decode(),shoeImg.decode()]).catch(()=>{}).then(()=>requestAnimationFrame(frame));
+
+/* ---------- UI ---------- */
+const autoBtn=document.getElementById('auto');
+function setAuto(v){ch.auto=v;autoBtn.classList.toggle('on',v);autoBtn.textContent='لعب تلقائي: '+(v?'شغال':'مقفول')}
+autoBtn.onclick=()=>setAuto(!ch.auto);
+document.getElementById('tossHead').onclick=()=>toss(true);
+document.getElementById('tossFoot').onclick=()=>toss(false);
+const faces=document.getElementById('faces');
+for(const k in FACE_NAMES){const b=document.createElement('button');b.className='chip';b.textContent=FACE_NAMES[k];b.id='face-'+k;
+  b.onclick=()=>{const on=ch.lockFace===k;ch.lockFace=on?null:k;ch.face=on?'normal':k;faces.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===b&&!on))};faces.appendChild(b)}
+for(const b of document.querySelectorAll('.ob')){const k=b.dataset.k;
+  const down=e=>{e.preventDefault();b.classList.add('on');if(k==='l'||k==='r'){setAuto(false);keys[k]=true}else if(k==='jump')jump();else act()};
+  const up=()=>{b.classList.remove('on');if(k==='l'||k==='r')keys[k]=false};
+  b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('pointerleave',up)}
+addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='ArrowLeft'){setAuto(false);keys.l=true}if(e.code==='ArrowRight'){setAuto(false);keys.r=true}if(e.code==='ArrowUp')jump();if(e.code==='Space'){e.preventDefault();act()}});
+addEventListener('keyup',e=>{if(e.code==='ArrowLeft')keys.l=false;if(e.code==='ArrowRight')keys.r=false});
+window.__ch=ch;window.__ball=ball;window.__toss=toss;
+</script>

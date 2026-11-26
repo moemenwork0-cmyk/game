@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><defs>
+  <radialGradient id="skin" cx="62%" cy="38%" r="70%">
+    <stop offset="0" stop-color="#ffd9b8"/><stop offset=".45" stop-color="#f0b48a"/><stop offset=".85" stop-color="#d98d62"/><stop offset="1" stop-color="#b86f48"/>
+  </radialGradient>
+  <linearGradient id="hair" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#ff6a3d"/><stop offset=".5" stop-color="#d8301f"/><stop offset="1" stop-color="#8a150d"/>
+  </linearGradient>
+  <radialGradient id="iris" cx="45%" cy="40%" r="60%"><stop offset="0" stop-color="#b87a3e"/><stop offset=".7" stop-color="#6b3a17"/><stop offset="1" stop-color="#3b1f0c"/></radialGradient>
+  <linearGradient id="sclera" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9e4e6"/><stop offset=".35" stop-color="#ffffff"/></linearGradient>
+  <linearGradient id="band" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe36b"/><stop offset="1" stop-color="#f2a900"/></linearGradient>
+  <linearGradient id="shoe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4a3a"/><stop offset="1" stop-color="#b3150c"/></linearGradient>
+  <radialGradient id="shadow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+  <clipPath id="headClip"><path id="headShape" d="M250 72 C352 70 420 140 424 236 C428 300 410 352 372 388 C336 420 290 432 246 430 C170 428 104 384 88 300 C72 216 120 76 250 72 Z"/></clipPath>
+</defs><!-- back hair mass -->
+<path d="M96 268 C70 190 98 104 178 70 C220 52 290 50 330 70 C300 72 270 84 256 96 C220 110 170 150 150 210 C140 240 132 262 124 286 Z" fill="url(#hair)" stroke="#2a1610" stroke-width="6" stroke-linejoin="round"/>
+<!-- ear -->
+<g stroke="#2a1610" stroke-width="6">
+  <ellipse cx="142" cy="268" rx="34" ry="44" fill="#eaa57b"/>
+</g>
+<path d="M150 246 C132 250 130 284 150 292" stroke="#b5683f" stroke-width="7" fill="none" stroke-linecap="round"/>
+<!-- head -->
+<use href="#headShape" fill="url(#skin)"/>
+<g clip-path="url(#headClip)">
+  <!-- jaw / back shading -->
+  <path d="M60 280 C110 380 220 440 330 420 L330 520 L40 520 Z" fill="#a85a35" opacity=".28"/>
+  <ellipse cx="150" cy="250" rx="70" ry="150" fill="#a85a35" opacity=".22"/>
+  <!-- cheek blush -->
+  <ellipse cx="300" cy="320" rx="42" ry="24" fill="#ff7a6b" opacity=".28"/>
+  <ellipse cx="402" cy="308" rx="22" ry="18" fill="#ff7a6b" opacity=".25"/>
+  <!-- rim light -->
+  <path d="M410 180 C426 236 424 300 396 352" stroke="#fff3e2" stroke-width="10" fill="none" stroke-linecap="round" opacity=".55"/>
+</g>
+<use href="#headShape" fill="none" stroke="#2a1610" stroke-width="7"/>
+<!-- re-draw ear front edge over head outline -->
+<path d="M122 240 C110 262 116 300 140 310" stroke="#2a1610" stroke-width="6" fill="none" stroke-linecap="round"/>
+<!-- top hair (quiff + spikes) -->
+<path d="M120 206 C110 140 150 86 214 66 L236 22 L254 62 L292 18 L304 64 L352 34 L346 82 C384 84 412 116 420 164 C398 136 362 124 330 128 C340 112 336 100 324 96 C300 118 262 126 226 128 C190 132 160 160 146 200 C140 214 132 226 120 206 Z"
+      fill="url(#hair)" stroke="#2a1610" stroke-width="6" stroke-linejoin="round"/>
+<g stroke="#ffb08a" stroke-width="6" fill="none" stroke-linecap="round" opacity=".75">
+  <path d="M236 40 C244 58 246 72 244 86"/><path d="M290 36 C292 56 290 70 284 84"/><path d="M342 52 C336 68 330 80 320 90"/><path d="M180 96 C200 86 220 82 240 84"/>
+</g>
+<!-- headband -->
+<path d="M118 196 C190 150 330 132 416 170 L418 204 C330 168 196 182 124 232 Z" fill="url(#band)" stroke="#2a1610" stroke-width="6" stroke-linejoin="round"/>
+<path d="M120 218 C96 214 78 222 66 240 C86 238 98 244 106 256 C108 240 114 228 124 228 Z" fill="url(#band)" stroke="#2a1610" stroke-width="5" stroke-linejoin="round"/>
+<path d="M118 222 C100 230 90 248 92 272 C104 258 116 250 128 248 Z" fill="#f2a900" stroke="#2a1610" stroke-width="5" stroke-linejoin="round"/>
+<path d="M150 194 C220 160 320 152 400 174" stroke="#fff6c0" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/>
+<!-- nose -->
+<path d="M384 268 C398 284 432 300 424 322 C418 336 398 336 386 328" fill="#eba57c" stroke="#2a1610" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M398 314 C404 320 412 320 416 316" stroke="#a85a35" stroke-width="4" fill="none" stroke-linecap="round"/>
+<!-- chin dimple -->
+<path d="M330 404 C340 410 352 408 358 402" stroke="#b5683f" stroke-width="4" fill="none" stroke-linecap="round" opacity=".8"/>
+</svg>
