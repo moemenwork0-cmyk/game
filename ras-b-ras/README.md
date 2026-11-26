@@ -1,4 +1,4 @@
-# راس براس — Ras b Ras (v3)
+# راس براس — Ras b Ras (v4)
 
 Original 2D 1v1 "big head" football game for mobile (landscape). HTML5 canvas, no external assets:
 every character, skin, the stadium, crowd and sound are drawn or synthesised in code.
@@ -20,6 +20,10 @@ every character, skin, the stadium, crowd and sound are drawn or synthesised in 
   Keyboard: ← → / A D move, ↑ / W jump, Space / S action, Shift / Q super. Local 2-player on one phone.
 - Opponent AI scales with your results (starts easy); matches are 90 s.
 - Home screen: your profile name (tap to edit) and trophies, your character on the pitch, play button bottom-right, tiles for players, skins, training, 2 players and the daily gift.
+
+## Look (v4)
+- Match: the pitch sits above a separate control deck (touch devices), so buttons never cover play; screen-space scoreboard with team banners and avatars; blurred crowd with camera flashes.
+- Menus: one design system (glass panels, gold ribbons, 3D buttons, light rays and podiums, rarity-coloured cards, league and level).
 
 ## Files
 - `js/art.js` — character/skin vector generator, raster cache, live faces.
