@@ -1,4 +1,4 @@
-# راس براس — Ras b Ras (v4)
+# راس براس — Ras b Ras (v5)
 
 Original 2D 1v1 "big head" football game for mobile (landscape). HTML5 canvas, no external assets:
 every character, skin, the stadium, crowd and sound are drawn or synthesised in code.
@@ -31,3 +31,10 @@ every character, skin, the stadium, crowd and sound are drawn or synthesised in 
 - `js/ui.js` — menus, character/skin shop, upgrades, coins, touch controls.
 - `art/` — first character drafts and the character sheet. `lab/` — animation test page.
 - `legacy/v1.html` — the first prototype.
+
+## Android APK
+`android/` is a small WebView app that runs the game full-screen in landscape, offline.
+Build: set `ANDROID_HOME` (platform 34 + build-tools 34) and run `android/build-apk.sh` with Gradle 8.9+;
+it copies `index.html` + `js/` into the app assets (swapping Google Fonts for the bundled Lalezar and Cairo,
+both SIL Open Font License) and writes `android/RasBRas.apk`. The build is signed with the Android debug key,
+which is fine for installing on your own phone; a Play Store release needs your own upload key.

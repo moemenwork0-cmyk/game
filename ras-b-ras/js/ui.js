@@ -48,12 +48,12 @@ GAME.onFrame=()=>{
 const LEAGUES=[{n:'البرونز',min:0,c:'#d58a4a'},{n:'الفضة',min:5,c:'#cfd8e8'},{n:'الدهب',min:15,c:'#ffcf3a'},{n:'البلاتين',min:30,c:'#7fe6ff'},{n:'الماس',min:60,c:'#c39bff'}];
 function league(){const w=S.stats.w;let i=0;while(i<LEAGUES.length-1&&w>=LEAGUES[i+1].min)i++;return{...LEAGUES[i],i,next:LEAGUES[i+1]}}
 const shield=c=>`<svg class="badge" viewBox="0 0 32 36"><path d="M16 1 30 6v11c0 9-6 15-14 18C8 32 2 26 2 17V6z" fill="${c}" stroke="#fff" stroke-width="2"/><path d="M16 5 26 9v8c0 6.5-4.3 11-10 13.4C10.3 28 6 23.5 6 17V9z" fill="rgba(0,0,0,.18)"/><path d="m16 10 2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z" fill="#fff"/></svg>`;
-function refreshHome(){const c=byId(S.sel),lk=lookOf(S.sel);$('#heroName').textContent=S.name;
+function refreshHome(){const c=byId(S.sel);$('#heroName').textContent=S.name;
   $('#heroPw').innerHTML=`${c.name} • <b style="color:${GAME.PCOL[c.power]}">${c.powerName}</b>`;$('#pName').textContent=S.name;
-  const p=S.stats.p;$('#pLvl').textContent=1+Math.floor(p/3);$('#pXp').style.width=((p%3)/3*100+4)+'%';
-  const L=league(),w=S.stats.w;$('#leagueBox').innerHTML=shield(L.c)+`<span class="lt"><b style="color:${L.c}">دوري ${L.n}</b>`+(L.next?`<span class="bar"><i style="width:${(w-L.min)/(L.next.min-L.min)*100}%"></i></span><span>${w} من ${L.next.min} كاس لدوري ${L.next.n}</span>`:`<span>${w} كاس • أعلى دوري</span>`)+'</span>';
-  ART.preload(c,lk).then(()=>{const x=$('#avatarCv').getContext('2d');x.clearRect(0,0,120,120);x.save();x.beginPath();x.arc(60,60,58,0,Math.PI*2);x.fillStyle=c.team;x.fill();x.clip();ART.portrait(x,c,lk,64,150,.38,1,'normal');x.restore()});
-  refreshCoins();$('#giftDot').hidden=!canDaily()}
+  const p=S.stats.p;$('#pLvl').textContent=1+Math.floor(p/3);$('#pXp').style.width=((p%3)/3*100+4)+'%';$('#cupsHome').textContent=S.stats.w;
+  const L=league(),w=S.stats.w;
+  $('#leagueBox').innerHTML=`<span class="tagc">الدوري</span>`+shield(L.c)+`<span class="et"><b>دوري ${L.n}</b>`+(L.next?`<span class="bar"><i style="width:${Math.max(4,(w-L.min)/(L.next.min-L.min)*100)}%"></i></span><span>${w} من ${L.next.min} كاس • اطلع دوري ${L.next.n} وخد 500 عملة</span>`:`<span>${w} كاس • انت في أعلى دوري</span>`)+'</span>';
+  refreshCoins();$('#giftDot').hidden=!canDaily();$('#giftBang').hidden=!canDaily()}
 function editName(){popup(`<h2>اسمك إيه؟</h2><input class="name-in" id="nameIn" maxlength="14" value="${S.name.replace(/"/g,'')}" aria-label="اسمك">`,[['green','حفظ',()=>{const v=($('#nameIn').value||'').trim().slice(0,14);if(v)S.name=v;save();hidePopup()}],['','رجوع',()=>hidePopup()]]);
   setTimeout(()=>{const i=$('#nameIn');if(i){i.focus();i.select()}},50)}
 function goHome(){GAME.stop();refreshHome();show('home')}
@@ -138,20 +138,26 @@ function playMatch(){
 function playTrain(){mode='train';const o=opponent(Math.min(S.rating,.18));o.name='تدريب';startMatch({p:[me(),o],duration:60,allowDraw:false})}
 function playPvp(){mode='pvp';const pool=C.filter(c=>c.id!==S.sel),c=pool[(Math.random()*pool.length)|0];
   startMatch({p:[{...me(),name:'اللاعب الأول'},{char:c,look:randomLook(),stats:c.stats,name:'اللاعب التاني'}],duration:90,allowDraw:false})}
-function startMatch(cfg){GAME.auInit();GAME.start(cfg).then(()=>{});buildTouch();
+function startMatch(cfg){GAME.auInit();{const h=isTouch?deckH():0;document.documentElement.style.setProperty('--deck',h+'px');GAME.setDeck(h)}GAME.start(cfg).then(()=>{});buildTouch();
   if(mode!=='pvp'&&(S.hints||0)<4){S.hints=(S.hints||0)+1;save();const c=cfg.p[0].char;setTimeout(()=>toast(`قدرتك «${c.powerName}» بتتشحن في الزرار اللي فوق. لما ينوّر اضغطه`),900)}show(null);refreshHolds();
   try{if(isTouch&&document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen().then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(_){}}).catch(()=>{})}catch(_){}}
 GAME.onEnd=({score})=>{
   const [a,b]=score,res=a>b?'win':a<b?'lose':'draw';let reward=0,title;
-  if(mode==='coins'){reward=res==='win'?200:res==='draw'?100:0;if(res==='win'){S.stats.w++;S.rating=Math.min(1,S.rating+.06)}else if(res==='draw')S.stats.d++;else S.rating=Math.max(0,S.rating-.05)}
+  let promo=null;if(mode==='coins'){reward=res==='win'?200:res==='draw'?100:0;if(res==='win'){const before=league().i;S.stats.w++;S.rating=Math.min(1,S.rating+.06);const L=league();if(L.i>before){promo=L;reward+=500}}else if(res==='draw')S.stats.d++;else S.rating=Math.max(0,S.rating-.05)}
   if(mode==='train'&&res==='win')reward=TRAIN_WIN;
   if(mode==='pvp')title=a>b?'اللاعب الأول كسب!':'اللاعب التاني كسب!';else title=res==='win'?'كسبت!':res==='draw'?'تعادل':'خسرت';
-  save();$('#resTitle').textContent=title;$('#resTitle').className='result'+(res==='lose'&&mode!=='pvp'?' lose':'');$('#resScore').textContent=a+' - '+b;
-  const rw=$('#resReward');rw.hidden=mode==='pvp';rw.innerHTML=`<span class="coinic"></span><span id="rwN">+0</span>`;
-  $('#btnAgain').innerHTML=mode==='coins'?'ماتش تاني <span class="fee"><span class="coinic"></span>100</span>':'العب تاني';
+  save();const t=$('#resTitle');t.textContent=title;t.className='restitle'+(mode==='pvp'?'':res==='lose'?' lose':res==='draw'?' draw':'');$('#resScore').textContent=a+' - '+b;
+  const P=GAME.players,wIdx=a>b?0:a<b?1:-1;
+  [['#resA','#resAName','#resMe',0],['#resB','#resBName','#resOpp',1]].forEach(([cv,nm,box,i])=>{const p=P[i];if(!p)return;$(nm).textContent=p.name;const bx=$(box);bx.classList.toggle('win',wIdx===i);
+    bx.querySelector('.stars')?.remove();if(wIdx===i){const s=document.createElement('span');s.className='stars';s.innerHTML=[[4,8],[78,2],[90,60],[0,70],[60,90]].map(([x,y],k)=>`<i style="left:${x}%;top:${y}%;animation-delay:${k*.2}s"></i>`).join('');bx.appendChild(s)}
+    const x=$(cv).getContext('2d');x.clearRect(0,0,200,200);x.fillStyle=p.c.team;x.fillRect(0,0,200,200);const gg=x.createRadialGradient(100,70,10,100,100,140);gg.addColorStop(0,'rgba(255,255,255,.35)');gg.addColorStop(1,'rgba(0,0,0,.35)');x.fillStyle=gg;x.fillRect(0,0,200,200);
+    ART.portrait(x,p.c,p.look,104,236,.62,i?-1:1,wIdx===-1?'normal':wIdx===i?'happy':'sad')});
+  const rw=$('#resReward');rw.innerHTML=mode==='pvp'?'<div class="rw" style="justify-content:center">ماتش ودّي</div>':`<div class="rw"><span class="coinic"></span><span id="rwN">+0</span></div>`+(mode==='coins'?`<div class="rw"><span class="cupic"></span><span>+${res==='win'?1:0}</span></div>`:'');
+  $('#btnAgain').innerHTML=mode==='coins'?'العب <span class="fee"><span class="coinic"></span>100</span>':'العب تاني';
+  if(promo)setTimeout(()=>toast(`مبروك! طلعت دوري ${promo.n} وخدت 500 عملة`),900);
   show('result');
   if(reward>0){let n=0;const step=Math.max(1,Math.ceil(reward/25)),iv=setInterval(()=>{n=Math.min(reward,n+step);$('#rwN').textContent='+'+n;if(n%50===0||n===reward)GAME.coinSound();if(n>=reward){clearInterval(iv);addCoins(reward)}},40)}
-  else $('#rwN').textContent=mode==='coins'?(res==='lose'?'راحت الـ100':'+0'):'+0';
+  else if($('#rwN'))$('#rwN').textContent=mode==='coins'?(res==='lose'?'-100':'+0'):'+0';
 };
 function broke(){popup(`<h2>العملات مش كفاية</h2><p>محتاج ${ENTRY} عملة عشان تدخل ماتش. العب تدريب ببلاش واكسب ${TRAIN_WIN} عملة كل مرة تكسب${canDaily()?'، أو خد هديتك النهارده':''}.</p>`,
   [['blue','تدريب ببلاش',()=>{hidePopup();playTrain()}],...(canDaily()?[['green',`خد ${DAILY} عملة`,()=>{claimDaily()}]]:[]),['','رجوع',()=>{hidePopup()}]])}
@@ -229,6 +235,12 @@ $('#btnTrain').onclick=()=>{GAME.uiSound();playTrain()};
 $('#btnPvp').onclick=()=>{GAME.uiSound();playPvp()};
 $('#btnChars').onclick=()=>{GAME.uiSound();openChars()};
 $('#btnSkins').onclick=()=>{GAME.uiSound();openChars();$('#tab-shoes').click()};
+$('#btnShop').onclick=()=>$('#btnSkins').click();$('#btnPowers').onclick=()=>$('#btnChars').click();
+$('#btnTrain2').onclick=()=>$('#btnTrain').click();$('#btnPvp2').onclick=()=>$('#btnPvp').click();$('#btnGiftTop').onclick=()=>$('#btnGift').click();
+$('#btnName').onclick=()=>{GAME.uiSound();editName()};
+const leaguePopup=()=>{GAME.uiSound();const w=S.stats.w;popup(`<h2>الدوريات</h2><div style="display:flex;flex-direction:column;gap:6px;width:min(70vw,360px)">${LEAGUES.map((L,i)=>`<div class="rw" style="direction:rtl;justify-content:flex-start;font-size:18px;${league().i===i?'border-color:var(--gold)':''}">${shield(L.c).replace('class="badge"','style="width:26px;height:26px"')}<span>دوري ${L.n}</span><small style="margin-inline-start:auto;font:800 12px var(--body);color:var(--mute)">${L.min} كاس</small></div>`).join('')}</div><p>كل ماتش تكسبه = كاس. لما تطلع دوري جديد بتاخد 500 عملة. معاك ${w} كاس.</p>`,[['green','تمام',()=>hidePopup()]])};
+$('#btnRank').onclick=leaguePopup;$('#leagueBox').onclick=leaguePopup;
+$('#btnStats').onclick=()=>{GAME.uiSound();const s=S.stats,l=s.p-s.w-s.d;popup(`<h2>أرقامك</h2><p style="font-size:17px;color:#fff">لعبت <b>${s.p}</b> ماتش<br>كسبت <b style="color:#8cf04a">${s.w}</b> • تعادل <b style="color:#ffd84a">${s.d}</b> • خسرت <b style="color:#ff7a7a">${Math.max(0,l)}</b></p>`,[['green','تمام',()=>hidePopup()]])};
 $('#btnGift').onclick=()=>{GAME.uiSound();if(canDaily())popup(`<h2>هدية النهارده</h2><p>خد ${DAILY} عملة ببلاش. ارجع كل يوم وخد هدية جديدة.</p>`,[['green',`خد ${DAILY} عملة`,()=>claimDaily()]]);else popup(`<h2>خدت هديتك النهارده</h2><p>ارجع بكرة وخد ${DAILY} عملة تانيين.</p>`,[['blue','تمام',()=>hidePopup()]])};
 $('#profileBtn').onclick=()=>{GAME.uiSound();editName()};
 $('#coinPlus').onclick=()=>$('#btnGift').click();
@@ -248,5 +260,6 @@ GAME.init($('#cv'));setSnd(S.sound);refreshHome();show('home');checkOrientation(
 for(const c of C)ART.preload(c,lookOf(c.id));
 (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(()=>{const m=GAME.match;dispatchEvent(new Event('resize'))});
 if(canDaily())setTimeout(()=>{if(current==='home')popup(`<h2>هدية النهارده</h2><p>خد ${DAILY} عملة ببلاش. ارجع كل يوم وخد هدية جديدة.</p>`,[['green',`خد ${DAILY} عملة`,()=>claimDaily()]])},700);
+window.__onBack=()=>{if(current===null){openPause();return true}if(current==='pause'){GAME.pause(false);show(null);return true}if(current==='home')return false;if(current==='vs')return true;goHome();return true};
 window.__UI={S,save,load:()=>{load()},show,playMatch,playTrain,playPvp,openChars,get mode(){return mode}};
 })();
